@@ -1,7 +1,11 @@
 const config = {
     type: Phaser.AUTO,
-    width: 800,
-    height: 600,
+    scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+        width: 800,
+        height: 600
+    },
     physics: {
         default: 'arcade',
         arcade: {
@@ -23,6 +27,10 @@ let cursors;
 let ground;
 let star;
 
+let isLeft = false;
+let isRight = false;
+let isJump = false;
+
 let score = 0;
 let scoreText;
 
@@ -43,8 +51,10 @@ let getStarSound;
 
 function create() {
     // 背景
-    //this.cameras.main.setBackgroundColor('#1d1d3a');
-    this.add.image(400, 300, 'bg').setDepth(-1);
+    //this.add.image(400, 300, 'bg').setDepth(-1);
+    const bg = this.add.image(400, 300, 'bg');
+    bg.setDisplaySize(800, 600);
+    bg.setDepth(-1);
 
     // 効果音
     getStarSound = this.sound.add('getStar');
@@ -65,7 +75,7 @@ function create() {
 
     // ★ スコアテキスト
     scoreText = this.add.text(16, 16, 'Score: 0', {
-        fontSize: '24px',
+        fontSize: '32px',
         fill: '#080808ff'
     });
 
@@ -79,6 +89,25 @@ function create() {
     // ★ プレイヤーと星の重なり判定
     this.physics.add.overlap(player, star, collectStar, null, this);
     cursors = this.input.keyboard.createCursorKeys();
+
+    //スマホ対応
+    this.input.on('pointerdown', (pointer) => {
+    if (pointer.y < this.scale.height / 2) {
+        isJump = true;
+    } else if (pointer.x < this.scale.width / 2) {
+        isLeft = true;
+    } else {
+        isRight = true;
+    }
+});
+
+this.input.on('pointerup', () => {
+    isLeft = false;
+    isRight = false;
+    isJump = false;
+});
+
+
 }
 
 function collectStar(player, star) {
@@ -104,17 +133,21 @@ function collectStar(player, star) {
 }
 
 function update() {
-    if (cursors.left.isDown) {
+    // 左右移動
+    if (cursors.left.isDown || isLeft) {
         player.setVelocityX(-moveSpeed);
-    } else if (cursors.right.isDown) {
+    } else if (cursors.right.isDown || isRight) {
         player.setVelocityX(moveSpeed);
     } else {
         player.setVelocityX(0);
     }
 
-    if (cursors.up.isDown && player.body.blocked.down) {
+    // ジャンプ
+    if ((cursors.up.isDown || isJump) && player.body.blocked.down) {
         player.setVelocityY(-jumpPower);
+        isJump = false; // 連続ジャンプ防止
     }
 }
+
 
 
